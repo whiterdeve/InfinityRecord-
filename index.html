@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Infinity Record</title>
+<meta name="description" content="Infinity Record: a free Android screen recorder with game sound, your mic and voice rooms recorded right into the video.">
+<meta name="theme-color" content="#080808">
+<meta property="og:title" content="Infinity Record">
+<meta property="og:description" content="Free screen recorder for Android. Smooth 1080p60, game + mic audio, voice rooms, forums.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter+Tight:wght@400;500;600&family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080808; --fg:#f4f4f1; --dim:#8f8f8a; --dim2:#5e5e5a;
+  --line:rgba(255,255,255,.12); --panel:#101010; --panel2:#161616;
+  --glass:rgba(255,255,255,.06); --blob:255,255,255; --invert:1;
+  --display:"Bricolage Grotesque","Readex Pro",system-ui,sans-serif;
+  --body:"Inter Tight","Readex Pro",system-ui,sans-serif;
+  --r:28px;
+}
+html[data-theme=light]{
+  --bg:#f3f3f0; --fg:#0b0b0b; --dim:#6d6d68; --dim2:#a3a39d;
+  --line:rgba(0,0,0,.13); --panel:#fbfbf9; --panel2:#ecece8;
+  --glass:rgba(0,0,0,.05); --blob:0,0,0; --invert:0;
+}
+html[lang=ar]{--display:"Readex Pro","Bricolage Grotesque",system-ui,sans-serif;--body:"Readex Pro","Inter Tight",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:17px;line-height:1.55;overflow-x:clip;transition:background .5s,color .5s}
+img,svg{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px;border-radius:8px}
+.wrap{width:min(1180px,100% - 2*clamp(20px,4vw,40px));margin-inline:auto}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html[dir=rtl] .flip{transform:scaleX(-1)}
+.dim{color:var(--dim)}
+
+/* ---------- nav ---------- */
+header.nav{position:fixed;inset-block-start:14px;inset-inline:0;z-index:50;pointer-events:none}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 18px;padding-inline:18px 8px;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);pointer-events:auto;width:min(1180px,100% - 2*clamp(14px,3vw,32px))}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.02em}
+.brand img{width:30px;height:30px;filter:invert(var(--invert))}
+.links{display:flex;gap:26px;font-size:14.5px;color:var(--dim)}
+.links a{transition:color .2s}.links a:hover{color:var(--fg)}
+.tools{display:flex;align-items:center;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:40px;padding-inline:14px;border-radius:999px;border:1px solid var(--line);font-size:14px;font-weight:500;transition:background .2s}
+.chip:hover{background:var(--glass)}
+.chip.sq{width:40px;padding:0;justify-content:center}
+.pill{display:inline-flex;align-items:center;gap:10px;height:48px;padding-inline:24px 8px;border-radius:999px;background:var(--fg);color:var(--bg);font-weight:600;font-size:15.5px;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.pill .dot{width:32px;height:32px;border-radius:50%;background:var(--bg);color:var(--fg);display:grid;place-items:center}
+.pill:hover{transform:translateY(-2px)}
+.pill.sm{height:40px;padding-inline:18px 5px;font-size:14px}.pill.sm .dot{width:30px;height:30px}
+.ghost{display:inline-flex;align-items:center;gap:8px;height:48px;padding-inline:8px;font-weight:500;color:var(--fg)}
+.ghost .ic{transition:transform .25s}.ghost:hover .ic{transform:translateX(4px)}
+html[dir=rtl] .ghost:hover .ic{transform:scaleX(-1) translateX(4px)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding-block:clamp(120px,16vh,170px) 70px;overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:auto -10% -22% -10%;height:70%;background:radial-gradient(60% 60% at 50% 100%,rgba(var(--blob),.20),transparent 70%);z-index:-1}
+.blobs{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.55}
+.blobs i{position:absolute;border-radius:50%;background:rgb(var(--blob));filter:blur(90px);opacity:.10;animation:drift 22s ease-in-out infinite alternate}
+.blobs i:nth-child(1){width:46vw;height:46vw;inset-inline-start:-12vw;inset-block-start:10%}
+.blobs i:nth-child(2){width:38vw;height:38vw;inset-inline-end:-8vw;inset-block-start:-10%;animation-duration:28s;animation-delay:-8s;opacity:.07}
+.blobs i:nth-child(3){width:30vw;height:30vw;inset-inline-start:30%;inset-block-end:-18%;animation-duration:34s;animation-delay:-15s}
+@keyframes drift{to{transform:translate3d(8vw,6vh,0) scale(1.25)}}
+.hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:clamp(32px,5vw,72px);align-items:center}
+.eyebrow{font-size:14px;color:var(--dim);display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.eyebrow b{width:8px;height:8px;border-radius:50%;background:var(--fg);animation:pulse 2.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(46px,7.3vw,98px);line-height:.97;letter-spacing:-.045em}
+html[lang=ar] h1{line-height:1.3;letter-spacing:-.01em;font-weight:700;font-size:clamp(40px,6.4vw,86px)}
+h1 .ln{display:block;overflow:hidden;padding-block:.04em .2em;margin-bottom:-.2em}
+h1 .ln>span{display:inline-block;transform:translateY(105%);animation:up .9s cubic-bezier(.2,.8,.2,1) forwards}
+h1 .ln:nth-child(2)>span{animation-delay:.12s}h1 .ln:nth-child(3)>span{animation-delay:.24s}
+@keyframes up{to{transform:none}}
+.hl{display:inline-block;padding-block:0 .16em;margin-bottom:-.08em;line-height:1.02;background:var(--fg);color:var(--bg);border-radius:.2em;padding-inline:.18em;overflow:hidden;vertical-align:bottom;transition:width .55s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 0 1px var(--line)}
+.hl span{display:inline-block;white-space:nowrap;transition:transform .45s cubic-bezier(.5,0,.2,1),opacity .45s}
+.hl span.out{transform:translateY(-90%);opacity:0}.hl span.pre{transform:translateY(90%);opacity:0;transition:none}
+h1 .soft{color:var(--dim)}
+html[lang=ar] .hl{line-height:1.25;padding-block:.02em .08em;margin-bottom:-.08em;border-radius:.24em}
+.lead{max-width:30em;margin-top:26px;color:var(--dim);font-size:clamp(16px,1.6vw,18.5px)}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:34px}
+.proof{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.proof>span{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+.proof .ic{width:14px;height:14px}
+
+/* bento */
+.bento{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:10px;box-shadow:0 40px 90px -40px rgba(0,0,0,.6)}
+.bento-h{display:flex;justify-content:space-between;font-size:13px;color:var(--dim);padding:8px 10px 12px}
+.lead-tile{position:relative;background:var(--fg);color:var(--bg);border-radius:20px;padding:20px 22px 22px;overflow:hidden;min-height:196px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.lead-tile .ic.big{position:absolute;inset-inline-end:-22px;inset-block-end:-26px;width:170px;height:170px;opacity:.09;stroke-width:1.2}
+.lead-tile h3{font-family:var(--display);font-size:clamp(24px,2.6vw,32px);letter-spacing:-.03em;line-height:1.1}
+html[lang=ar] .lead-tile h3{letter-spacing:0;line-height:1.35}
+.lead-tile p{font-size:14.5px;opacity:.65;max-width:24em}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:auto}
+.tags span{font-size:12px;border:1px solid color-mix(in srgb,var(--bg) 24%,transparent);border-radius:999px;padding:3px 10px;background:color-mix(in srgb,var(--bg) 6%,transparent)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;margin-top:6px}
+.tile{padding:16px 16px 18px;display:flex;flex-direction:column;gap:12px;border-inline-end:1px solid var(--line);border-block-end:1px solid var(--line);transition:background .25s}
+.tile:nth-child(2n){border-inline-end:0}
+.tile:hover{background:var(--glass)}
+.tile .bx{width:34px;height:34px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;background:var(--panel2)}
+.tile h4{font-size:15px;font-weight:600;line-height:1.2}
+.tile p{font-size:12.5px;color:var(--dim);line-height:1.4;margin-top:2px}
+.more{display:flex;align-items:center;gap:12px;padding:14px 16px;font-size:14px;color:var(--dim)}
+.more b{color:var(--fg);font-weight:600}.more .bx{width:30px;height:30px;border:1px solid var(--line);border-radius:9px;display:grid;place-items:center}
+.more .ic.go{margin-inline-start:auto}
+
+/* ---------- ticker ---------- */
+.ticker{border-block:1px solid var(--line);overflow:hidden;padding-block:20px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+.track{display:flex;width:max-content;animation:roll 44s linear infinite}
+.ticker:hover .track{animation-play-state:paused}
+.track span{display:inline-flex;align-items:center;gap:26px;padding-inline-end:26px;font-size:15px;color:var(--fg);white-space:nowrap}
+.track span::after{content:"✳";color:var(--dim2);font-size:13px}
+@keyframes roll{to{transform:translateX(-50%)}}
+html[dir=rtl] .track{animation-name:rollr}
+@keyframes rollr{to{transform:translateX(50%)}}
+
+/* ---------- generic sections ---------- */
+section{padding-block:clamp(70px,11vw,140px)}
+.sec-h{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end;margin-bottom:clamp(36px,5vw,64px)}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(34px,5.2vw,68px);line-height:1;letter-spacing:-.04em}
+html[lang=ar] h2{line-height:1.3;letter-spacing:-.01em;font-weight:700}
+h2 .soft{color:var(--dim)}
+.sec-h p{color:var(--dim);max-width:28em}
+.steps{border-top:1px solid var(--line)}
+.step{display:grid;grid-template-columns:70px 1fr 1.2fr;gap:20px;padding-block:28px;border-bottom:1px solid var(--line);align-items:baseline}
+.step .n{font-family:var(--display);font-size:15px;color:var(--dim)}
+.step h3{font-family:var(--display);font-size:clamp(22px,2.6vw,30px);letter-spacing:-.03em;line-height:1.15}
+html[lang=ar] .step h3{letter-spacing:0;line-height:1.4}
+.step p{color:var(--dim);max-width:30em}
+
+/* features + phone */
+.feat-grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:clamp(36px,7vw,110px);align-items:start}
+.phone-col{position:sticky;top:96px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.phone{width:310px;height:640px;border-radius:46px;padding:11px;background:linear-gradient(160deg,#2a2a2a,#0d0d0d);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 50px 100px -30px rgba(0,0,0,.7)}
+html[data-theme=light] .phone{box-shadow:0 0 0 1px rgba(0,0,0,.2),0 50px 90px -30px rgba(0,0,0,.35)}
+.screen{--pbg:#05060B;--a1:#8B6BFF;--a2:#FF3B8E;--pt:#f4f4fb;--pd:#9a9bb5;--pg:rgba(255,255,255,.08);--pon:#fff;
+  position:relative;height:100%;border-radius:36px;background:var(--pbg);color:var(--pt);overflow:hidden;padding:20px 18px;display:flex;flex-direction:column;transition:background .6s,color .6s;direction:ltr;font-family:"Inter Tight","Readex Pro",sans-serif}
+.screen::before{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,var(--a1),transparent 68%);opacity:.35;inset-inline-start:-60px;inset-block-start:-50px;transition:background .6s}
+.screen::after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,var(--a2),transparent 68%);opacity:.28;inset-inline-end:-70px;inset-block-end:80px;transition:background .6s}
+.screen>*{position:relative;z-index:1}
+.ps-top{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--pd);margin-top:8px}
+.ps-top b{display:block;font-size:19px;color:var(--pt);font-family:"Bricolage Grotesque","Readex Pro",sans-serif;letter-spacing:-.02em}
+.ps-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a2));display:grid;place-items:center;color:var(--pon);font-weight:700;font-size:14px}
+.orb-wrap{flex:1;display:grid;place-items:center;text-align:center}
+.timer{font-family:"Bricolage Grotesque","Readex Pro",sans-serif;font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:18px;font-variant-numeric:tabular-nums}
+.orb{width:128px;height:128px;border-radius:50%;position:relative;display:grid;place-items:center;transition:transform .3s}
+.orb:active{transform:scale(.94)}
+.orb::before,.orb::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:1.5px solid var(--a1);opacity:.5;animation:ring 3s infinite}
+.orb::after{animation-delay:1.5s;border-color:var(--a2)}
+@keyframes ring{0%{transform:scale(.86);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+.orb i{width:104px;height:104px;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a2));display:grid;place-items:center;box-shadow:0 14px 40px -10px var(--a1);transition:background .5s,border-radius .35s}
+.orb i::after{content:"";width:30px;height:30px;border-radius:50%;background:var(--pon);transition:border-radius .3s,transform .3s}
+.screen.rec .orb i{background:linear-gradient(135deg,#ff4d6d,#c2183a);box-shadow:0 14px 40px -10px #ff4d6d}
+.screen.rec .orb i::after{border-radius:7px;transform:scale(.85)}
+.state{font-size:12.5px;color:var(--pd);margin-top:4px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:999px;background:var(--pg);font-size:11.5px;text-align:center;margin-top:6px}
+.seg span{padding:9px 0;border-radius:999px;color:var(--pd)}
+.seg span.on{background:linear-gradient(90deg,var(--a1),var(--a2));color:var(--pon);font-weight:600}
+.pt{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+.pt div{background:var(--pg);border-radius:14px;padding:9px 6px;text-align:center;font-size:10.5px;color:var(--pd)}
+.pt b{display:block;font-size:14px;color:var(--pt);margin-top:2px}
+.dock{display:flex;justify-content:space-around;background:var(--pg);border-radius:999px;padding:9px;margin-top:12px}
+.dock i{width:26px;height:26px;border-radius:50%;background:var(--pd);opacity:.35}
+.dock i.on{background:linear-gradient(135deg,var(--a1),var(--a2));opacity:1}
+.sw{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sw button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);background:var(--c);position:relative;transition:transform .2s,border-color .2s}
+.sw button::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--d)}
+.sw button:hover{transform:scale(1.1)}
+.sw button[aria-pressed=true]{border-color:var(--fg)}
+.cap{font-size:13px;color:var(--dim);text-align:center;max-width:22em}
+.list{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:48px 1fr;gap:18px;padding-block:26px;border-bottom:1px solid var(--line)}
+.row .bx{width:44px;height:44px;border:1px solid var(--line);border-radius:13px;display:grid;place-items:center;background:var(--panel2)}
+.row h3{font-family:var(--display);font-size:clamp(20px,2.2vw,26px);letter-spacing:-.025em;line-height:1.2}
+html[lang=ar] .row h3{letter-spacing:0;line-height:1.5}
+.row p{color:var(--dim);margin-top:6px;max-width:32em}
+
+/* voice / forum */
+.voice{background:var(--panel);border-block:1px solid var(--line)}
+.voice-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,90px);align-items:center}
+.voice p.lead{margin-top:22px}
+.points{margin-top:26px;display:grid;gap:12px}
+.points li{list-style:none;display:flex;gap:12px;align-items:flex-start;color:var(--dim)}
+.points .ic{margin-top:3px;color:var(--fg)}
+.forum{border:1px solid var(--line);border-radius:var(--r);background:var(--bg);padding:28px 24px;max-width:460px;margin-inline:auto;width:100%;box-shadow:0 40px 80px -40px rgba(0,0,0,.5);text-align:center}
+.f-av{width:92px;height:92px;border-radius:50%;margin:0 auto 14px;background:var(--fg);color:var(--bg);display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:38px;position:relative}
+.f-av::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px solid var(--fg);animation:speak 1.8s infinite}
+@keyframes speak{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.18);opacity:0}}
+.forum h3{font-family:var(--display);font-size:26px;letter-spacing:-.03em}
+.forum .code{font-size:13px;color:var(--dim);margin-top:2px}
+.f-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.f-stats div{border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--panel)}
+.f-stats b{display:block;font-family:var(--display);font-size:22px;letter-spacing:-.02em}
+.f-stats small{color:var(--dim);font-size:12.5px}
+.f-btn{display:block;margin-top:12px;padding:14px;border-radius:16px;font-weight:600;font-size:15px}
+.f-btn.p{background:var(--fg);color:var(--bg)}.f-btn.s{border:1px solid var(--line)}
+.ppl{display:flex;justify-content:center;margin-top:18px}
+.ppl i{width:34px;height:34px;border-radius:50%;border:2px solid var(--bg);margin-inline-start:-9px;background:var(--c);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;color:var(--bg)}
+.ppl i:first-child{margin-inline-start:0}
+
+/* themes */
+.themes{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.th{border:1px solid var(--line);border-radius:22px;padding:10px;background:var(--panel);text-align:start;transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s}
+.th:hover{transform:translateY(-6px)}
+.th[aria-pressed=true]{border-color:var(--fg)}
+.th .sample{height:92px;border-radius:14px;background:var(--b);display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;border:1px solid rgba(128,128,128,.25)}
+.th .sample i{width:26px;height:26px;border-radius:50%;background:var(--x)}
+.th span{font-size:13.5px;font-weight:500;padding-inline:4px}
+
+/* faq */
+.faq{border-top:1px solid var(--line);max-width:860px}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;padding-block:24px;cursor:pointer;font-family:var(--display);font-size:clamp(18px,2vw,23px);letter-spacing:-.02em}
+html[lang=ar] summary{letter-spacing:0}
+summary::-webkit-details-marker{display:none}
+summary .ic{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+details[open] summary .ic{transform:rotate(45deg)}
+details p{padding-bottom:26px;color:var(--dim);max-width:40em}
+
+/* download */
+.dl{position:relative;text-align:center;overflow:hidden;isolation:isolate}
+.dl::before{content:"";position:absolute;inset:auto 0 -40% 0;height:80%;background:radial-gradient(50% 60% at 50% 100%,rgba(var(--blob),.22),transparent 70%);z-index:-1}
+.dl .logo{width:84px;height:84px;margin:0 auto 26px;filter:invert(var(--invert))}
+.dl h2{max-width:11em;margin-inline:auto}
+.dl .lead{margin-inline:auto;margin-top:20px}
+.dl .cta{justify-content:center}
+.specs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:34px}
+.specs span{font-size:13.5px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+.install{margin:44px auto 0;max-width:640px;text-align:start;border:1px solid var(--line);border-radius:22px;padding:22px 24px;background:var(--panel)}
+.install h4{font-family:var(--display);font-size:18px;margin-bottom:8px}
+.install ol{margin-inline-start:20px;color:var(--dim);display:grid;gap:4px;font-size:15px}
+.donate{margin:26px auto 0;max-width:640px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border:1px dashed var(--line);border-radius:22px;padding:18px 22px;text-align:start}
+.donate p{color:var(--dim);font-size:14.5px;max-width:26em}
+.donate b{color:var(--fg);font-weight:600;display:block;font-size:16px;margin-bottom:2px}
+footer{border-top:1px solid var(--line);padding-block:34px 44px;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-between;align-items:center}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .links{display:none}
+  .hero-grid,.voice-grid,.feat-grid,.sec-h{grid-template-columns:1fr}
+  .sec-h{gap:16px;align-items:start}
+  .phone-col{position:static}
+  .themes{grid-template-columns:repeat(3,1fr)}
+  .step{grid-template-columns:44px 1fr}.step p{grid-column:2}
+}
+@media (max-width:520px){
+  body{font-size:16px}
+  .hero{padding-top:104px}
+  .nav .wrap{padding-inline:14px 6px}
+  .brand span{display:none}
+  .chip .lab{display:none}.chip{padding-inline:0;width:40px;justify-content:center}
+  .themes{grid-template-columns:repeat(2,1fr)}
+  .phone{width:290px;height:600px}
+  .cta .pill{width:100%;justify-content:space-between}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  h1 .ln>span{transform:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.5-3.6 3-5.5 6-5.5s5.500 1.900 6 5.500"/><path d="M16 5.200a3.200 3.200 0 0 1 0 5.800M18 14.800c1.800.6 3 2.300 3.300 5.200"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.500h8M8 12.500h5"/></symbol>
+<symbol id="i-bubble" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M8.500 12h7"/><circle cx="12" cy="12" r="1.200" fill="currentColor"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.200-.5-1.200.2-2.300 1.500-2.300H17a4 4 0 0 0 4-4c0-5-4-9.500-9-9.500z"/><circle cx="7.500" cy="11" r="1.100" fill="currentColor"/><circle cx="10.500" cy="7" r="1.100" fill="currentColor"/><circle cx="15.500" cy="7.500" r="1.100" fill="currentColor"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 13.500h6L10 21l8-10.500h-6z"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 21h14"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.200 5.200 7 7M17 17l1.800 1.800M18.800 5.200 17 7M7 17l-1.800 1.800"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.700 3.700 5.700 3.700 9S14.500 18.300 12 21c-2.500-2.700-3.700-5.700-3.700-9S9.500 5.700 12 3z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.500"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12V6.500a1.500 1.500 0 0 1 3 0V11m0-5.500V4.500a1.500 1.500 0 0 1 3 0V11m0-4.500a1.500 1.500 0 0 1 3 0V14c0 4-2.500 7-6 7-3 0-4.500-2-6-5l-1.200-2.500a1.500 1.500 0 0 1 2.500-1.500L8 14"/></symbol>
+</defs>
+</svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Infinity Record"><img src="logo.png" alt=""><span>Infinity Record</span></a>
+    <nav class="links" aria-label="Sections">
+      <a href="#features" data-i="nav_features"></a>
+      <a href="#voice" data-i="nav_voice"></a>
+      <a href="#themes" data-i="nav_themes"></a>
+      <a href="#faq" data-i="nav_faq"></a>
+    </nav>
+    <div class="tools">
+      <button class="chip" id="langBtn" type="button" aria-label="Language"><svg class="ic"><use href="#i-globe"/></svg><span class="lab" id="langLab">العربية</span></button>
+      <button class="chip sq" id="themeBtn" type="button" aria-label="Theme"><svg class="ic" id="themeIc"><use href="#i-sun"/></svg></button>
+      <a class="pill sm" href="InfinityRecord.apk" download><span data-i="nav_dl"></span><span class="dot"><svg class="ic" style="width:15px;height:15px"><use href="#i-down"/></svg></span></a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<!-- hero -->
+<div class="hero">
+  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow"><b></b><span data-i="eyebrow"></span></p>
+      <h1>
+        <span class="ln"><span data-i="h1a"></span></span>
+        <span class="ln"><span><span class="hl" id="hl"><span id="hlw"></span></span></span></span>
+        <span class="ln"><span class="soft" data-i="h1c"></span></span>
+      </h1>
+      <p class="lead" data-i="lead"></p>
+      <div class="cta">
+        <a class="pill" href="InfinityRecord.apk" download><span data-i="cta1"></span><span class="dot"><svg class="ic" style="width:16px;height:16px"><use href="#i-down"/></svg></span></a>
+        <a class="ghost" href="#features"><span data-i="cta2"></span><svg class="ic flip"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="proof">
+        <span><svg class="ic"><use href="#i-check"/></svg><span data-i="p1"></span></span>
+        <span><svg class="ic"><use href="#i-check"/></svg><span data-i="p2"></span></span>
+        <span><svg class="ic"><use href="#i-check"/></svg><span data-i="p3"></span></span>
+      </div>
+    </div>
+
+    <aside class="bento" aria-label="Highlights">
+      <div class="bento-h"><span data-i="bento_h"></span><span data-i="bento_h2"></span></div>
+      <div class="lead-tile">
+        <svg class="ic big"><use href="#i-rec"/></svg>
+        <div class="tags"><span data-i="t1"></span><span data-i="t2"></span><span data-i="t3"></span></div>
+        <h3 data-i="lt_h"></h3>
+        <p data-i="lt_p"></p>
+      </div>
+      <div class="tiles">
+        <div class="tile"><span class="bx"><svg class="ic"><use href="#i-mic"/></svg></span><div><h4 data-i="b1h"></h4><p data-i="b1p"></p></div></div>
+        <div class="tile"><span class="bx"><svg class="ic"><use href="#i-users"/></svg></span><div><h4 data-i="b2h"></h4><p data-i="b2p"></p></div></div>
+        <div class="tile"><span class="bx"><svg class="ic"><use href="#i-chat"/></svg></span><div><h4 data-i="b3h"></h4><p data-i="b3p"></p></div></div>
+        <div class="tile"><span class="bx"><svg class="ic"><use href="#i-bubble"/></svg></span><div><h4 data-i="b4h"></h4><p data-i="b4p"></p></div></div>
+      </div>
+      <div class="more"><span class="bx"><svg class="ic" style="width:15px;height:15px"><use href="#i-palette"/></svg></span><span><b data-i="more_b"></b> <span data-i="more_t"></span></span><svg class="ic go flip" style="width:16px;height:16px"><use href="#i-arrow"/></svg></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ticker -->
+<div class="ticker" aria-hidden="true"><div class="track" id="track"></div></div>
+
+<!-- how it works -->
+<section id="how">
+  <div class="wrap">
+    <div class="sec-h">
+      <h2><span data-i="how_h1"></span> <span class="soft" data-i="how_h2"></span></h2>
+      <p data-i="how_p"></p>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><h3 data-i="s1h"></h3><p data-i="s1p"></p></div>
+      <div class="step"><span class="n">2</span><h3 data-i="s2h"></h3><p data-i="s2p"></p></div>
+      <div class="step"><span class="n">3</span><h3 data-i="s3h"></h3><p data-i="s3p"></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- features -->
+<section id="features" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-h">
+      <h2><span data-i="f_h1"></span> <span class="soft" data-i="f_h2"></span></h2>
+      <p data-i="f_p"></p>
+    </div>
+    <div class="feat-grid">
+      <div class="phone-col">
+        <div class="phone"><div class="screen" id="screen">
+          <div class="ps-top"><div><span data-i="ph_hi"></span><b data-i="ph_name"></b></div><div class="ps-av">W</div></div>
+          <div class="orb-wrap"><div>
+            <button class="orb" id="orb" type="button" aria-label="Record"><i></i></button>
+            <div class="timer" id="timer">00:00</div>
+            <div class="state" id="state"></div>
+          </div></div>
+          <div class="seg"><span class="on" data-i="ph_pro"></span><span data-i="ph_norm"></span><span data-i="ph_cust"></span></div>
+          <div class="pt"><div><span data-i="ph_res"></span><b>1080p</b></div><div><span data-i="ph_fps"></span><b>60</b></div><div><span data-i="ph_aud"></span><b data-i="ph_both"></b></div></div>
+          <div class="dock"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+        </div></div>
+        <div class="sw" id="sw" role="group" aria-label="App themes"></div>
+        <p class="cap" data-i="ph_cap"></p>
+      </div>
+      <div class="list">
+        <div class="row"><span class="bx"><svg class="ic"><use href="#i-bolt"/></svg></span><div><h3 data-i="r1h"></h3><p data-i="r1p"></p></div></div>
+        <div class="row"><span class="bx"><svg class="ic"><use href="#i-mic"/></svg></span><div><h3 data-i="r2h"></h3><p data-i="r2p"></p></div></div>
+        <div class="row"><span class="bx"><svg class="ic"><use href="#i-users"/></svg></span><div><h3 data-i="r3h"></h3><p data-i="r3p"></p></div></div>
+        <div class="row"><span class="bx"><svg class="ic"><use href="#i-bubble"/></svg></span><div><h3 data-i="r4h"></h3><p data-i="r4p"></p></div></div>
+        <div class="row"><span class="bx"><svg class="ic"><use href="#i-rec"/></svg></span><div><h3 data-i="r5h"></h3><p data-i="r5p"></p></div></div>
+        <div class="row"><span class="bx"><svg class="ic"><use href="#i-globe"/></svg></span><div><h3 data-i="r6h"></h3><p data-i="r6p"></p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- voice + forums -->
+<section id="voice" class="voice">
+  <div class="wrap voice-grid">
+    <div>
+      <h2><span data-i="v_h1"></span> <span class="soft" data-i="v_h2"></span></h2>
+      <p class="lead" data-i="v_p"></p>
+      <ul class="points">
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-i="v1"></span></li>
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-i="v2"></span></li>
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-i="v3"></span></li>
+        <li><svg class="ic"><use href="#i-check"/></svg><span data-i="v4"></span></li>
+      </ul>
+    </div>
+    <div class="forum" aria-label="Forum preview">
+      <div class="f-av">N</div>
+      <h3 data-i="fo_name"></h3>
+      <div class="code" data-i="fo_code"></div>
+      <div class="f-stats">
+        <div><b>12.4K</b><small data-i="fo_fol"></small></div>
+        <div><b>14</b><small data-i="fo_live"></small></div>
+      </div>
+      <a class="f-btn p" href="#download" data-i="fo_join"></a>
+      <span class="f-btn s" data-i="fo_following"></span>
+      <div class="ppl" aria-hidden="true"><i style="--c:#f4f4f1">A</i><i style="--c:#c9c9c4">M</i><i style="--c:#9b9b96">S</i><i style="--c:#76766f">K</i><i style="--c:#55554f;color:#fff">+9</i></div>
+    </div>
+  </div>
+</section>
+
+<!-- themes -->
+<section id="themes">
+  <div class="wrap">
+    <div class="sec-h">
+      <h2><span data-i="t_h1"></span> <span class="soft" data-i="t_h2"></span></h2>
+      <p data-i="t_p"></p>
+    </div>
+    <div class="themes" id="themes-list"></div>
+  </div>
+</section>
+
+<!-- faq -->
+<section id="faq" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-h"><h2><span data-i="q_h1"></span> <span class="soft" data-i="q_h2"></span></h2><p></p></div>
+    <div class="faq">
+      <details><summary><span data-i="q1"></span><svg class="ic"><use href="#i-plus"/></svg></summary><p data-i="a1"></p></details>
+      <details><summary><span data-i="q2"></span><svg class="ic"><use href="#i-plus"/></svg></summary><p data-i="a2"></p></details>
+      <details><summary><span data-i="q3"></span><svg class="ic"><use href="#i-plus"/></svg></summary><p data-i="a3"></p></details>
+      <details><summary><span data-i="q4"></span><svg class="ic"><use href="#i-plus"/></svg></summary><p data-i="a4"></p></details>
+      <details><summary><span data-i="q5"></span><svg class="ic"><use href="#i-plus"/></svg></summary><p data-i="a5"></p></details>
+    </div>
+  </div>
+</section>
+
+<!-- download -->
+<section id="download" class="dl">
+  <div class="wrap">
+    <img class="logo" src="logo.png" alt="">
+    <h2><span data-i="d_h1"></span> <span class="soft" data-i="d_h2"></span></h2>
+    <p class="lead" data-i="d_p"></p>
+    <div class="cta">
+      <a class="pill" href="InfinityRecord.apk" download><span data-i="cta1"></span><span class="dot"><svg class="ic" style="width:16px;height:16px"><use href="#i-down"/></svg></span></a>
+    </div>
+    <div class="specs"><span data-i="sp1"></span><span data-i="sp2"></span><span data-i="sp3"></span><span data-i="sp4"></span></div>
+    <div class="install"><h4 data-i="in_h"></h4><ol><li data-i="in1"></li><li data-i="in2"></li><li data-i="in3"></li></ol></div>
+    <div class="donate">
+      <p><b data-i="do_h"></b><span data-i="do_p"></span></p>
+      <button class="chip" id="copyBtn" type="button" data-num="01031248265"><svg class="ic"><use href="#i-copy"/></svg><span id="copyLab" data-i="do_btn"></span></button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span data-i="foot1"></span><span data-i="foot2"></span><a href="#top" data-i="foot3"></a></div></footer>
+
+<script>
+(function(){
+"use strict";
+var T={
+en:{
+nav_features:"Features",nav_voice:"Voice & forums",nav_themes:"Themes",nav_faq:"FAQ",nav_dl:"Download",
+eyebrow:"A free screen recorder for Android",
+h1a:"Record your",h1c:"in full quality.",
+lead:"Hardware recording with game sound and your mic, plus voice rooms that land right inside the video. No watermark, no ads, free for good.",
+cta1:"Download APK",cta2:"See what it does",
+p1:"No watermark",p2:"No ads",p3:"Free forever",
+bento_h:"What's inside",bento_h2:"Android 10+",
+t1:"1080p",t2:"60 fps",t3:"Hardware encoded",
+lt_h:"Smooth recording",lt_p:"Pick Gaming Pro and your game keeps its frame rate while you record.",
+b1h:"Game + mic",b1p:"Both sounds, mixed",
+b2h:"Voice rooms",b2p:"Recorded into the video",
+b3h:"Forums",b3p:"Follow, listen, speak",
+b4h:"Floating bubble",b4p:"Control from any app",
+more_b:"Themes and colours.",more_t:"Make it yours.",
+how_h1:"Three taps.",how_h2:"Recording.",how_p:"No setup screens and no account. Install it, pick a preset, press the circle.",
+s1h:"Install",s1p:"Download the APK, open it, and allow installs from your browser once.",
+s2h:"Pick a preset",s2p:"Gaming Pro for 60 fps, Normal Gaming for 720p, or set every number yourself.",
+s3h:"Press the circle",s3p:"The countdown ends, you play, and the file lands in your gallery when you stop.",
+f_h1:"Built for",f_h2:"people who play.",f_p:"Everything the app does, in the order you'll use it. Tap the circle on the phone to try it.",
+ph_hi:"Good evening",ph_name:"Whiter",ph_pro:"Gaming Pro",ph_norm:"Normal",ph_cust:"Custom",ph_res:"Resolution",ph_fps:"fps",ph_aud:"Audio",ph_both:"Mic+game",
+ph_cap:"These are the app's real themes. Tap one.",
+ph_ready:"Ready to record",ph_recording:"Recording…",
+r1h:"Hardware recording",r1p:"The phone's own video chip does the work, so your game stays smooth and the phone stays cooler.",
+r2h:"Game sound and mic together",r2p:"Record what the game plays and what you say. Set each volume separately, or mute one.",
+r3h:"Voice rooms in the video",r3p:"Talk to friends while you play. Their voices are recorded into the clip along with the game.",
+r4h:"A floating bubble",r4p:"Start, pause and stop from any app. You can hide the bubble so it never shows in the video.",
+r5h:"Presets and full control",r5p:"Resolution, frame rate, bitrate, audio quality, countdown, orientation and a folder of your choice.",
+r6h:"Arabic and English",r6p:"The whole app follows your language, including right-to-left layout.",
+v_h1:"Rooms, and forums",v_h2:"that stay open.",
+v_p:"Start a quick voice room with a code, or make a forum people can follow, like a group chat that is always there. The voice starts whenever someone is ready to talk.",
+v1:"Follow forums and see how many people follow each one.",v2:"Stage mode: speakers talk, everyone else listens and raises a hand.",v3:"Private forums with an allow-list, and up to 100 people at once.",v4:"Find public forums in Discover, sorted by followers.",
+fo_name:"Night Squad",fo_code:"Forum code: k7m2qp",fo_fol:"Followers",fo_live:"In voice now",fo_join:"Join the voice",fo_following:"Following",
+t_h1:"Six looks.",t_h2:"Or your own colour.",t_p:"Black and white by default. Switch themes in Settings and the whole app changes at once, or pick any colour you like.",
+q_h1:"Quick",q_h2:"answers.",
+q1:"Is it really free?",a1:"Yes. There are no ads, no watermark and no paid tier. If you like it, you can support the developer, but you never have to.",
+q2:"Which phones does it work on?",a2:"Android 10 and newer. It was built and tested for a Redmi A5 on Android 15, and it uses hardware encoding, so it runs well on modest phones.",
+q3:"Why does Android warn me when I install?",a3:"The app isn't from the Play Store yet, so Android asks you to allow installs from your browser or file manager. It's a one-time switch in Settings.",
+q4:"Do I need an account for voice rooms?",a4:"No. Choose a name and a photo and you are in. Your ID is made on your phone and only used to join forums.",
+q5:"Where do my recordings go?",a5:"They stay on your phone, in the gallery or in the folder you choose. Nothing is uploaded.",
+d_h1:"Press the circle.",d_h2:"Keep the clip.",d_p:"Free for everyone. Download the APK and you are recording in a minute.",
+sp1:"Android 10+",sp2:"Free, no ads",sp3:"English and Arabic",sp4:"Made by Whiter",
+in_h:"Installing the APK",in1:"Open the downloaded file.",in2:"If Android asks, allow installs from this app (your browser or Files).",in3:"Tap Install, then open Infinity Record.",
+do_h:"Support the app",do_p:"If it helped you, you can send a little through Vodafone Cash. A kind dua is just as welcome.",do_btn:"Copy number",do_ok:"Number copied",
+foot1:"Infinity Record, made by Whiter.",foot2:"All rights reserved.",foot3:"Back to top",
+words:["game","voice room","best play","screen"],
+ticker:["Screen recording","Game sound","Your mic","Voice rooms","Forums","Floating bubble","Presets","Themes","Arabic and English"],
+themes:["Infinity","Black & White","White & Black","Crimson","Emerald","Mint"],
+other:"العربية"
+},
+ar:{
+nav_features:"المميزات",nav_voice:"الصوت والمنتديات",nav_themes:"الثيمات",nav_faq:"أسئلة",nav_dl:"تحميل",
+eyebrow:"مسجّل شاشة مجاني للأندرويد",
+h1a:"سجّل",h1c:"بأعلى جودة.",
+lead:"تسجيل بالعتاد مع صوت اللعبة والميكروفون، وغرف صوتية تدخل مباشرة داخل الفيديو. بدون علامة مائية وبدون إعلانات، ومجاني للأبد.",
+cta1:"حمّل التطبيق",cta2:"شوف المميزات",
+p1:"بدون علامة مائية",p2:"بدون إعلانات",p3:"مجاني للأبد",
+bento_h:"إيه جوّه التطبيق",bento_h2:"أندرويد 10+",
+t1:"1080p",t2:"60 إطار",t3:"ترميز بالعتاد",
+lt_h:"تسجيل سلس",lt_p:"اختار «جيمنج برو» وهتفضل لعبتك بنفس معدل الإطارات وانت بتسجّل.",
+b1h:"لعبة + ميكروفون",b1p:"الصوتين مع بعض",
+b2h:"غرف صوتية",b2p:"بتتسجل داخل الفيديو",
+b3h:"منتديات",b3p:"تابع، اسمع، اتكلم",
+b4h:"فقاعة عائمة",b4p:"تحكّم من أي تطبيق",
+more_b:"ثيمات وألوان.",more_t:"خليه على ذوقك.",
+how_h1:"ثلاث لمسات.",how_h2:"وتسجّل.",how_p:"من غير شاشات إعداد ولا حساب. ثبّت التطبيق، اختار إعداد جاهز، واضغط الدايرة.",
+s1h:"ثبّت التطبيق",s1p:"حمّل الملف وافتحه، واسمح بالتثبيت من المتصفح مرة واحدة.",
+s2h:"اختار إعداد جاهز",s2p:"«جيمنج برو» لـ 60 إطار، أو «عادي» لـ 720p، أو اظبط كل رقم بنفسك.",
+s3h:"اضغط الدايرة",s3p:"ينتهي العد التنازلي وتلعب، ولما توقف يوصل الملف لمعرض الصور.",
+f_h1:"معمول",f_h2:"لمن يلعب.",f_p:"كل اللي بيعمله التطبيق بالترتيب اللي هتستخدمه بيه. اضغط الدايرة على الموبايل وجرّب.",
+ph_hi:"مساء الخير",ph_name:"Whiter",ph_pro:"جيمنج برو",ph_norm:"عادي",ph_cust:"مخصص",ph_res:"الدقة",ph_fps:"الإطارات",ph_aud:"الصوت",ph_both:"ميك+لعبة",
+ph_cap:"دي ثيمات التطبيق الحقيقية. اضغط على أي واحد.",
+ph_ready:"جاهز للتسجيل",ph_recording:"بيسجّل…",
+r1h:"تسجيل بالعتاد",r1p:"شريحة الفيديو في الموبايل هي اللي بتشتغل، فتفضل اللعبة سلسة والموبايل أبرد.",
+r2h:"صوت اللعبة والميكروفون مع بعض",r2p:"سجّل اللي اللعبة بتشغله واللي بتقوله. اظبط مستوى كل صوت لوحده أو اكتم واحد.",
+r3h:"غرف صوتية داخل الفيديو",r3p:"اتكلم مع صحابك وانت بتلعب. أصواتهم بتتسجل في المقطع مع اللعبة.",
+r4h:"فقاعة عائمة",r4p:"ابدأ وأوقف وخد استراحة من أي تطبيق. وتقدر تخفي الفقاعة عشان ما تظهرش في الفيديو.",
+r5h:"إعدادات جاهزة وتحكم كامل",r5p:"الدقة، الإطارات، البت ريت، جودة الصوت، العد التنازلي، الاتجاه، ومجلد من اختيارك.",
+r6h:"عربي وإنجليزي",r6p:"التطبيق كله بيمشي بلغتك، حتى اتجاه الكتابة من اليمين لليسار.",
+v_h1:"غرف ومنتديات",v_h2:"مفتوحة دايمًا.",
+v_p:"ابدأ غرفة صوتية سريعة بكود، أو اعمل منتدى الناس تتابعه، زي جروب موجود دايمًا. الصوت بيبدأ وقت ما حد يكون جاهز يتكلم.",
+v1:"تابع المنتديات وشوف كام واحد بيتابع كل منتدى.",v2:"وضع المسرح: المتحدثون يتكلمون والباقي يسمعون ويرفعون إيدهم.",v3:"منتديات خاصة بقائمة مسموح لهم، وحتى 100 شخص في نفس الوقت.",v4:"اكتشف المنتديات العامة مرتبة بعدد المتابعين.",
+fo_name:"شلة الليل",fo_code:"كود المنتدى: k7m2qp",fo_fol:"متابع",fo_live:"في الصوت دلوقتي",fo_join:"ادخل الصوت",fo_following:"بتتابعه",
+t_h1:"ست أشكال.",t_h2:"أو لونك انت.",t_p:"أسود وأبيض بشكل افتراضي. غيّر الثيم من الإعدادات والتطبيق كله يتغير مرة واحدة، أو اختار أي لون تحبه.",
+q_h1:"إجابات",q_h2:"سريعة.",
+q1:"هو مجاني فعلًا؟",a1:"أيوه. بدون إعلانات وبدون علامة مائية وبدون نسخة مدفوعة. لو عجبك تقدر تدعم المطوّر، لكن مش لازم.",
+q2:"بيشتغل على أنهي موبايلات؟",a2:"أندرويد 10 وأحدث. اتبنى واتجرب على Redmi A5 بأندرويد 15، وبيستخدم الترميز بالعتاد فبيشتغل كويس على الموبايلات المتوسطة.",
+q3:"ليه أندرويد بيحذّرني وقت التثبيت؟",a3:"التطبيق لسه مش على متجر Play، فأندرويد بيطلب منك السماح بالتثبيت من المتصفح أو مدير الملفات. دي خطوة مرة واحدة في الإعدادات.",
+q4:"محتاج حساب للغرف الصوتية؟",a4:"لا. اختار اسم وصورة وادخل. الـ ID بيتعمل على موبايلك وبيُستخدم بس للدخول للمنتديات.",
+q5:"التسجيلات بتروح فين؟",a5:"بتفضل على موبايلك، في المعرض أو في المجلد اللي تختاره. مفيش حاجة بتترفع.",
+d_h1:"اضغط الدايرة.",d_h2:"واحتفظ بالمقطع.",d_p:"مجاني للجميع. حمّل التطبيق وهتبدأ التسجيل في دقيقة.",
+sp1:"أندرويد 10+",sp2:"مجاني بدون إعلانات",sp3:"عربي وإنجليزي",sp4:"من تطوير Whiter",
+in_h:"تثبيت التطبيق",in1:"افتح الملف اللي نزل.",in2:"لو أندرويد سأل، اسمح بالتثبيت من هذا التطبيق (المتصفح أو الملفات).",in3:"اضغط تثبيت، وبعدها افتح Infinity Record.",
+do_h:"ادعم التطبيق",do_p:"لو ساعدك التطبيق تقدر تبعت مبلغ بسيط على فودافون كاش. ودعوة طيبة مرحّب بيها برضه.",do_btn:"انسخ الرقم",do_ok:"اتنسخ الرقم",
+foot1:"Infinity Record من تطوير Whiter.",foot2:"جميع الحقوق محفوظة.",foot3:"للأعلى",
+words:["لعبتك","شاشتك","كلامك","أحلى لحظاتك"],
+ticker:["تسجيل الشاشة","صوت اللعبة","الميكروفون","غرف صوتية","منتديات","فقاعة عائمة","إعدادات جاهزة","ثيمات","عربي وإنجليزي"],
+themes:["إنفينيتي","أسود وأبيض","أبيض وأسود","أحمر غامق","أخضر زمردي","أخضر فاتح"],
+other:"English"
+}};
+var THEMES=[
+ {b:"#05060B",a:"#8B6BFF",c:"#FF3B8E",p:{pbg:"#05060B",a1:"#8B6BFF",a2:"#FF3B8E",pt:"#f4f4fb",pd:"#9a9bb5",pg:"rgba(255,255,255,.08)",pon:"#fff"}},
+ {b:"#000000",a:"#ffffff",c:"#b4b4bc",p:{pbg:"#000",a1:"#ffffff",a2:"#b4b4bc",pt:"#fff",pd:"#8e8e96",pg:"rgba(255,255,255,.1)",pon:"#000"}},
+ {b:"#ffffff",a:"#111114",c:"#3e3e46",p:{pbg:"#fff",a1:"#111114",a2:"#3e3e46",pt:"#0b0b10",pd:"#6b6b76",pg:"rgba(0,0,0,.07)",pon:"#fff"}},
+ {b:"#080203",a:"#E0213F",c:"#8E0F1F",p:{pbg:"#080203",a1:"#E0213F",a2:"#8E0F1F",pt:"#fbedef",pd:"#a58a8f",pg:"rgba(255,255,255,.08)",pon:"#fff"}},
+ {b:"#03100A",a:"#22D67E",c:"#0E9F5C",p:{pbg:"#03100A",a1:"#22D67E",a2:"#0E9F5C",pt:"#f2fff8",pd:"#8db3a0",pg:"rgba(255,255,255,.08)",pon:"#03140B"}},
+ {b:"#F6FFFA",a:"#0E9F5C",c:"#22C77B",p:{pbg:"#F6FFFA",a1:"#0E9F5C",a2:"#22C77B",pt:"#08130D",pd:"#5c7b6b",pg:"rgba(0,0,0,.07)",pon:"#fff"}}
+];
+var root=document.documentElement,lang="en",theme="dark",themeIdx=0,wi=0,rec=false,secs=0,tmr=null,cycler=null;
+function $(id){return document.getElementById(id)}
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+function applyLang(l){
+  lang=l;var d=T[l];
+  root.lang=l;root.dir=l==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i]").forEach(function(n){var v=d[n.getAttribute("data-i")];if(v!=null)n.textContent=v});
+  $("langLab").textContent=d.other;
+  document.title=l==="ar"?"Infinity Record - مسجّل شاشة مجاني":"Infinity Record - free screen recorder";
+  buildTicker();buildThemes();setWord(true);state();put("ir_lang",l);
+}
+function buildTicker(){
+  var h="";for(var k=0;k<2;k++){T[lang].ticker.forEach(function(t){h+="<span>"+t+"</span>"})}
+  $("track").innerHTML=h;
+}
+function buildThemes(){
+  var list=$("themes-list"),sw=$("sw");list.innerHTML="";sw.innerHTML="";
+  THEMES.forEach(function(t,i){
+    var b=document.createElement("button");b.type="button";b.className="th";b.setAttribute("aria-pressed",i===themeIdx);
+    b.innerHTML='<div class="sample" style="--b:'+t.b+'"><i style="--x:'+t.a+'"></i><i style="--x:'+t.c+'"></i></div><span>'+T[lang].themes[i]+'</span>';
+    b.onclick=function(){pickTheme(i)};list.appendChild(b);
+    var s=document.createElement("button");s.type="button";s.setAttribute("aria-label",T[lang].themes[i]);s.setAttribute("aria-pressed",i===themeIdx);
+    s.style.setProperty("--c",t.b);s.style.setProperty("--d",t.a);s.onclick=function(){pickTheme(i)};sw.appendChild(s);
+  });
+}
+function pickTheme(i){
+  themeIdx=i;var p=THEMES[i].p,s=$("screen");
+  Object.keys(p).forEach(function(k){s.style.setProperty("--"+k,p[k])});
+  document.querySelectorAll(".th").forEach(function(n,j){n.setAttribute("aria-pressed",j===i)});
+  document.querySelectorAll("#sw button").forEach(function(n,j){n.setAttribute("aria-pressed",j===i)});
+}
+function setWord(instant){
+  var w=T[lang].words,hl=$("hl"),sp=$("hlw"),word=w[wi%w.length];
+  function size(){hl.style.width=sp.offsetWidth+hl.offsetWidth-hl.clientWidth+parseFloat(getComputedStyle(hl).paddingInlineStart)*2+"px"}
+  if(instant){sp.className="";sp.textContent=word;requestAnimationFrame(size);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(size);return}
+  sp.className="out";
+  setTimeout(function(){sp.textContent=word;sp.className="pre";size();requestAnimationFrame(function(){requestAnimationFrame(function(){sp.className=""})})},380);
+}
+function cycle(){
+  if(cycler)clearInterval(cycler);
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  cycler=setInterval(function(){wi++;setWord(false)},2800);
+}
+function fmt(n){return("0"+Math.floor(n/60)).slice(-2)+":"+("0"+(n%60)).slice(-2)}
+function state(){$("state").textContent=rec?T[lang].ph_recording:T[lang].ph_ready}
+function toggleRec(){
+  rec=!rec;$("screen").classList.toggle("rec",rec);
+  if(rec){secs=0;$("timer").textContent="00:00";tmr=setInterval(function(){secs++;$("timer").textContent=fmt(secs)},1000)}
+  else{clearInterval(tmr)}
+  state();
+}
+function applyTheme(t){
+  theme=t;root.setAttribute("data-theme",t);
+  $("themeIc").innerHTML='<use href="#'+(t==="dark"?"i-sun":"i-moon")+'"/>';
+  document.querySelector('meta[name=theme-color]').setAttribute("content",t==="dark"?"#080808":"#f3f3f0");
+  put("ir_theme",t);
+}
+$("langBtn").onclick=function(){applyLang(lang==="en"?"ar":"en")};
+$("themeBtn").onclick=function(){applyTheme(theme==="dark"?"light":"dark")};
+$("orb").onclick=toggleRec;
+$("copyBtn").onclick=function(){
+  var n=this.getAttribute("data-num"),lab=$("copyLab");
+  function done(){lab.textContent=T[lang].do_ok;setTimeout(function(){lab.textContent=T[lang].do_btn},1800)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(n).then(done,function(){prompt("",n)})}
+  else{var ta=document.createElement("textarea");ta.value=n;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){prompt("",n)}document.body.removeChild(ta)}
+};
+var sl=get("ir_lang"),st=get("ir_theme");
+applyTheme(st==="light"?"light":"dark");
+applyLang(sl==="ar"||sl==="en"?sl:((navigator.language||"").toLowerCase().indexOf("ar")===0?"ar":"en"));
+pickTheme(0);cycle();
+window.addEventListener("resize",function(){setWord(true)});
+})();
+</script>
+</body>
+</html>
