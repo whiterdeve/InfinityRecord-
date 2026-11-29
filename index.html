@@ -299,6 +299,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px 30px;justify-content:space-bet
     </nav>
     <div class="tools">
       <button class="chip" id="langBtn" type="button" aria-label="Language"><svg class="ic"><use href="#i-globe"/></svg><span class="lab" id="langLab">العربية</span></button>
+      <button class="chip sq" id="sndBtn" type="button" aria-label="Sound" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="sndOn" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path id="sndOff" d="m16 9 5 6m0-6-5 6" style="display:none"/></svg></button>
       <button class="chip sq" id="themeBtn" type="button" aria-label="Theme"><svg class="ic" id="themeIc"><use href="#i-sun"/></svg></button>
       <a class="pill sm" href="InfinityRecord.apk" download><span data-i="nav_dl"></span><span class="dot"><svg class="ic" style="width:15px;height:15px"><use href="#i-down"/></svg></span></a>
     </div>
@@ -587,6 +588,18 @@ var THEMES=[
  {b:"#03100A",a:"#22D67E",c:"#0E9F5C",p:{pbg:"#03100A",a1:"#22D67E",a2:"#0E9F5C",pt:"#f2fff8",pd:"#8db3a0",pg:"rgba(255,255,255,.08)",pon:"#03140B"}},
  {b:"#F6FFFA",a:"#0E9F5C",c:"#22C77B",p:{pbg:"#F6FFFA",a1:"#0E9F5C",a2:"#22C77B",pt:"#08130D",pd:"#5c7b6b",pg:"rgba(0,0,0,.07)",pon:"#fff"}}
 ];
+/* Where the APK lives. Leave empty to auto-use this repo's latest GitHub Release when hosted on github.io,
+   otherwise the file InfinityRecord.apk next to this page. Or paste a full link here. */
+var APK_URL="";
+(function(){
+  var u=APK_URL;
+  if(!u){
+    var h=location.hostname,m=h.match(/^([^.]+)\.github\.io$/);
+    if(m){var seg=location.pathname.split("/").filter(Boolean)[0];var repo=seg&&seg.indexOf(".")<0?seg:h.split(".")[0]+".github.io";
+      u="https://github.com/"+m[1]+"/"+repo+"/releases/latest/download/InfinityRecord.apk"}
+  }
+  if(u)document.querySelectorAll("a[download]").forEach(function(a){a.setAttribute("href",u)});
+})();
 var root=document.documentElement,lang="en",theme="dark",themeIdx=0,wi=0,rec=false,secs=0,tmr=null,cycler=null;
 function $(id){return document.getElementById(id)}
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
@@ -655,6 +668,38 @@ $("copyBtn").onclick=function(){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(n).then(done,function(){prompt("",n)})}
   else{var ta=document.createElement("textarea");ta.value=n;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){prompt("",n)}document.body.removeChild(ta)}
 };
+
+/* ---- sound: tiny WebAudio synth, starts after the first tap, mute is remembered ---- */
+var SND=(function(){
+  var ctx=null,muted=get("ir_snd")==="off",last=0,reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function ac(){if(!ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{ctx=new C()}catch(e){return null}}if(ctx.state==="suspended")ctx.resume();return ctx}
+  function tone(f,t0,d,type,vol,f2){
+    var c=ac();if(!c||muted)return;var o=c.createOscillator(),g=c.createGain(),t=c.currentTime+t0;
+    o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||.06,t+.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)}
+  var api={
+    click:function(){tone(880,0,.07,"sine",.05,620);tone(1320,.01,.05,"triangle",.025)},
+    whoosh:function(){tone(300,0,.22,"sine",.045,900);tone(600,.04,.2,"triangle",.02,1500)},
+    toggle:function(){tone(520,0,.09,"triangle",.05);tone(780,.07,.12,"triangle",.05)},
+    tick:function(){var n=Date.now();if(n-last<700)return;last=n;tone(1000,0,.05,"sine",.02,700)},
+    set:function(m){muted=m;put("ir_snd",m?"off":"on");var b=$("sndBtn");b.setAttribute("aria-pressed",String(!m));$("sndOn").style.display=m?"none":"";$("sndOff").style.display=m?"":"none"}
+  };
+  api.set(muted);
+  if(reduce)api.tick=api.whoosh=function(){};
+  return api})();
+$("sndBtn").addEventListener("click",function(){var was=get("ir_snd")==="off";SND.set(!was);if(was)SND.toggle()});
+document.addEventListener("pointerdown",function(e){
+  var t=e.target.closest&&e.target.closest("a,button,.orb,summary,[role=button]");
+  if(!t||t.id==="sndBtn")return;
+  if(t.id==="langBtn"||t.id==="themeBtn")SND.toggle();
+  else if(t.tagName==="A"&&(t.getAttribute("href")||"").charAt(0)==="#")SND.whoosh();
+  else SND.click()
+},true);
+if("IntersectionObserver" in window){
+  var so=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting&&en.intersectionRatio>.35&&window.scrollY>40)SND.tick()})},{threshold:[.35]});
+  document.querySelectorAll("section").forEach(function(x){so.observe(x)})
+}
 var sl=get("ir_lang"),st=get("ir_theme");
 applyTheme(st==="light"?"light":"dark");
 applyLang(sl==="ar"||sl==="en"?sl:((navigator.language||"").toLowerCase().indexOf("ar")===0?"ar":"en"));
